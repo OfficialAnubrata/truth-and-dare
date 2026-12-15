@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0710">
+<title>Truth or Dare</title>
+<style>
+@font-face { font-family: Unbounded; src: url(fonts/unbounded.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+
+:root {
+  --bg: #0B0710; --surface: #150F1E; --ink: #F5F1FF; --muted: #A79DBF;
+  --line: rgba(255,255,255,.12); --glass: rgba(255,255,255,.06);
+  --truth: linear-gradient(135deg, #6D4BFF, #1FA2E0);
+  --dare: linear-gradient(135deg, #FF2D6B, #FF7A2F);
+  --g1: #6D4BFF; --g2: #1FA2E0;
+  --display: Unbounded, system-ui, sans-serif;
+}
+body[data-level="spicy"]   { --g1: #FF2DA6; --g2: #6D4BFF; }
+body[data-level="extreme"] { --g1: #FF1F3D; --g2: #FF7A2F; }
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); overflow: hidden;
+  font: 400 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+/* ambient glows, tinted by heat level */
+body::before, body::after {
+  content: ""; position: fixed; z-index: -1; width: 80vmax; height: 80vmax; border-radius: 50%;
+  filter: blur(100px); opacity: .32; transition: background-color .8s;
+}
+body::before { background-color: var(--g1); top: -45vmax; left: -35vmax; }
+body::after  { background-color: var(--g2); bottom: -50vmax; right: -40vmax; }
+
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; transition: transform .15s ease, opacity .2s; }
+button:active { transform: scale(.96); }
+:focus-visible, label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.screen {
+  height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;
+  padding: max(env(safe-area-inset-top), 28px) 20px max(env(safe-area-inset-bottom), 20px);
+  animation: rise .45s cubic-bezier(.2,.8,.2,1);
+}
+.eyebrow, .label {
+  font: 600 11px/1 var(--display); letter-spacing: .3em; text-transform: uppercase; color: var(--muted);
+}
+.cta {
+  min-height: 58px; width: 100%; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg);
+  font: 700 16px/1 var(--display); box-shadow: 0 12px 40px -12px var(--g1);
+}
+.cta:disabled { opacity: .3; box-shadow: none; }
+.ghost {
+  min-height: 58px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass);
+  font-weight: 600; font-size: 15px;
+}
+
+/* ---------- Home ---------- */
+.brand { flex: 1; display: grid; place-content: center; text-align: center; gap: 14px; }
+.wordmark { display: grid; font: 800 clamp(58px, 19vw, 92px)/.88 var(--display); letter-spacing: -.045em; }
+.wordmark .t, .wordmark .d { -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wordmark .t { background-image: var(--truth); }
+.wordmark .d { background-image: var(--dare); }
+.wordmark .or { font: italic 400 24px/1.6 Georgia, "Times New Roman", serif; letter-spacing: 0; color: var(--muted); }
+
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { margin-bottom: 12px; }
+.opt { position: relative; }
+.opt input { position: absolute; opacity: 0; pointer-events: none; }
+
+.seg {
+  display: grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--line);
+}
+.seg .opt { text-align: center; padding: 13px 8px; border-radius: 999px; font-weight: 600; color: var(--muted); transition: background .25s, color .25s; }
+.seg .opt:has(:checked) { background: var(--ink); color: var(--bg); }
+
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.levels .opt {
+  display: grid; justify-items: center; gap: 2px; padding: 16px 6px 14px; border-radius: 22px; text-align: center;
+  background: var(--glass); border: 1.5px solid var(--line); transition: transform .25s, box-shadow .25s, background .25s;
+}
+.levels .e { font-size: 30px; line-height: 1.2; }
+.levels b { font: 700 13px/1.4 var(--display); }
+.levels small { font-size: 11px; color: var(--muted); }
+.levels .opt:has(:checked) {
+  border-color: transparent; transform: translateY(-3px);
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, var(--g1), var(--g2)) border-box;
+  box-shadow: 0 14px 34px -14px var(--g1);
+}
+
+/* ---------- Top bar ---------- */
+.top { display: flex; align-items: center; gap: 14px; }
+.top h2 { font: 700 20px/1.2 var(--display); }
+.back {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--glass); font-size: 20px;
+}
+.badge {
+  margin-left: auto; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: var(--glass); border: 1px solid var(--line);
+}
+
+/* ---------- Players ---------- */
+.add { display: flex; gap: 10px; }
+.add input {
+  flex: 1; min-width: 0; min-height: 56px; padding: 0 22px; border-radius: 999px; font: inherit; color: var(--ink);
+  background: var(--glass); border: 1px solid var(--line); user-select: text; -webkit-user-select: text;
+}
+.add input::placeholder { color: var(--muted); }
+.add input:focus { outline: none; border-color: var(--g1); }
+.add button { width: 56px; border: 0; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 26px; }
+.chips { flex: 1; list-style: none; padding: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; overflow-y: auto; }
+.chips li {
+  display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border-radius: 999px; font-weight: 600;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, var(--g1), var(--g2)) border-box;
+  border: 1.5px solid transparent; animation: pop .3s cubic-bezier(.2,.8,.2,1);
+}
+.chips li button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--glass); font-size: 18px; }
+.hint { text-align: center; color: var(--muted); font-size: 14px; }
+
+/* ---------- Game ---------- */
+.turn { text-align: center; display: grid; gap: 8px; }
+#who { font: 800 clamp(34px, 10vw, 46px)/1.05 var(--display); letter-spacing: -.03em; overflow-wrap: anywhere; }
+#who.landed { animation: pop .45s cubic-bezier(.2,.8,.2,1); }
+
+/* spin wheel: picks whose turn it is */
+.spin { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 24px; }
+.wheel-wrap {
+  position: relative; flex: none; width: min(86vw, 360px, 48dvh); aspect-ratio: 1; margin: auto 0;
+  padding: 0; border: 0; border-radius: 50%; background: none;
+}
+.wheel {
+  position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+  box-shadow: 0 0 0 8px rgba(255,255,255,.05), 0 0 0 9px var(--line), 0 30px 90px -25px var(--g1);
+}
+.wheel::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, transparent 45%, rgba(0,0,0,.3)); }
+.wheel span { /* one name per slice, reading outward from the hub */
+  position: absolute; left: 50%; top: 50%; width: 50%; height: 1.6em; margin-top: -.8em; transform-origin: 0 50%;
+  padding: 0 6% 0 16%; text-align: right; /* % of wheel width: clears the hub, ~90px left for the name */ white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 15px/1.6em system-ui, sans-serif; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45);
+}
+.hub {
+  position: absolute; inset: 37%; display: grid; place-items: center; border-radius: 50%; color: var(--ink);
+  font: 800 13px/1 var(--display); letter-spacing: .12em;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, var(--g1), var(--g2)) border-box;
+  border: 2px solid transparent; box-shadow: 0 10px 30px rgba(0,0,0,.55);
+}
+.pointer {
+  position: absolute; z-index: 1; top: -16px; left: 50%; width: 30px; height: 38px; margin-left: -15px;
+  background: var(--ink); clip-path: polygon(50% 100%, 0 0, 100% 0);
+}
+.wheel-wrap:disabled { cursor: default; }
+
+.pick { flex: 1; position: relative; border-radius: 34px; overflow: hidden; animation: rise .45s cubic-bezier(.2,.8,.2,1); }
+.tile {
+  position: absolute; inset: 0; border: 0; color: #fff; overflow: hidden;
+  font: 800 clamp(46px, 15vw, 68px)/1 var(--display); letter-spacing: -.04em; text-shadow: 0 2px 24px rgba(0,0,0,.3);
+}
+.tile:active { transform: none; filter: brightness(1.15); }
+.tile:focus-visible { outline: none; filter: brightness(1.25); }
+.truth { background: var(--truth); clip-path: polygon(0 0, 100% 0, 100% 43%, 0 55%); }
+.dare  { background: var(--dare);  clip-path: polygon(0 59%, 100% 47%, 100% 100%, 0 100%); }
+.tile .lbl { position: absolute; left: 0; right: 0; display: grid; justify-items: center; gap: 12px; transform: translateY(-50%); }
+.truth .lbl { top: 25%; }
+.dare .lbl  { top: 77%; }
+.tile small {
+  font: 600 11px/1 system-ui, sans-serif; letter-spacing: .28em; text-transform: uppercase; text-shadow: none;
+  padding: 7px 12px; border-radius: 999px; background: rgba(0,0,0,.28);
+}
+.tile i { position: absolute; font: 800 240px/1 var(--display); font-style: normal; opacity: .13; pointer-events: none; }
+.truth i { right: -10px; top: -30px; }
+.dare i  { left: 0; bottom: -40px; }
+.tile::after { /* idle shimmer */
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.22) 50%, transparent 60%);
+  animation: shine 5s ease-in-out infinite;
+}
+.dare::after { animation-delay: 2.5s; }
+
+.reveal { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.card {
+  --accent: var(--truth); --glow: #6D4BFF; --glyph: "?";
+  position: relative; overflow: hidden; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 32px 26px;
+  border-radius: 34px; border: 1.5px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--accent) border-box;
+  box-shadow: 0 30px 80px -30px var(--glow);
+  animation: flip .6s cubic-bezier(.2,.8,.2,1);
+}
+.card[data-type="dare"]    { --accent: var(--dare); --glow: #FF2D6B; --glyph: "!"; }
+.card[data-type="forfeit"] { --accent: linear-gradient(135deg, #FFD23F, #FF7A2F); --glow: #FFB020; --glyph: "×"; }
+.card::after {
+  content: var(--glyph); position: absolute; right: 4px; bottom: -70px; pointer-events: none;
+  font: 800 300px/1 var(--display); opacity: .09;
+  background: var(--accent); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.kind {
+  font: 800 13px/1 var(--display); letter-spacing: .3em; text-transform: uppercase;
+  background: var(--accent); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.prompt { font: 650 clamp(24px, 7vw, 30px)/1.3 system-ui, sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+.actions { position: relative; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.actions:has(#chicken[hidden]) { grid-template-columns: 1fr; }
+
+/* ---------- 18+ gate ---------- */
+dialog {
+  margin: auto; width: min(360px, calc(100% - 40px)); padding: 30px 24px 24px; border-radius: 30px; text-align: center;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  box-shadow: 0 30px 90px -20px #FF1F3D;
+}
+dialog[open] { animation: pop .35s cubic-bezier(.2,.8,.2,1); }
+dialog::backdrop { background: rgba(5,2,8,.72); backdrop-filter: blur(6px); }
+dialog .big { font-size: 52px; line-height: 1; }
+dialog h3 { font: 800 24px/1.2 var(--display); margin: 14px 0 10px; }
+dialog p { color: var(--muted); font-size: 15px; }
+dialog form { display: grid; gap: 10px; margin-top: 24px; }
+
+@keyframes rise  { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pop   { from { opacity: 0; transform: scale(.85); } }
+@keyframes flip  { from { opacity: 0; transform: perspective(1200px) rotateY(-100deg) scale(.9); } }
+@keyframes shine { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- Home -->
+<section id="home" class="screen">
+  <header class="brand">
+    <p class="eyebrow">after dark edition</p>
+    <h1 class="wordmark"><span class="t">TRUTH</span><span class="or">or</span><span class="d">DARE</span></h1>
+  </header>
+  <form id="setup" style="display:grid;gap:26px">
+    <fieldset>
+      <legend class="label">Who's playing</legend>
+      <div class="seg">
+        <label class="opt"><input type="radio" name="mode" value="party">🎉 Party</label>
+        <label class="opt"><input type="radio" name="mode" value="couples">💞 Couples</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend class="label">Heat level</legend>
+      <div class="levels">
+        <label class="opt"><input type="radio" name="level" value="mild"><span class="e">😇</span><b>Mild</b><small>Warm up</small></label>
+        <label class="opt"><input type="radio" name="level" value="spicy"><span class="e">🌶️</span><b>Spicy</b><small>Flirty &amp; bold</small></label>
+        <label class="opt"><input type="radio" name="level" value="extreme"><span class="e">🔥</span><b>Extreme</b><small>18+ only</small></label>
+      </div>
+    </fieldset>
+    <button class="cta">Let's play →</button>
+  </form>
+</section>
+
+<!-- Players -->
+<section id="players" class="screen" hidden>
+  <nav class="top">
+    <button class="back" data-go="home" aria-label="Back">←</button>
+    <h2 id="playersTitle">Who's playing?</h2>
+  </nav>
+  <form id="addForm" class="add">
+    <input id="nameInput" maxlength="16" autocomplete="off" enterkeyhint="done" aria-label="Player name">
+    <button aria-label="Add player">+</button>
+  </form>
+  <ul id="chips" class="chips"></ul>
+  <p id="playerHint" class="hint"></p>
+  <button id="start" class="cta">Start game</button>
+</section>
+
+<!-- Game -->
+<section id="game" class="screen" hidden>
+  <nav class="top">
+    <button class="back" data-go="home" aria-label="Back to home">←</button>
+    <span id="badge" class="badge"></span>
+  </nav>
+  <div class="turn">
+    <p id="eyebrow" class="eyebrow"></p>
+    <h2 id="who" aria-live="polite"></h2>
+  </div>
+  <div id="spin" class="spin">
+    <button id="wheelBtn" class="wheel-wrap" aria-label="Spin the wheel">
+      <span id="wheel" class="wheel"></span>
+      <span class="pointer"></span>
+      <span class="hub">SPIN</span>
+    </button>
+    <button id="spinCta" class="cta">🎡 Spin the wheel</button>
+  </div>
+  <div id="pick" class="pick" hidden>
+    <button class="tile truth" data-type="truth"><i aria-hidden="true">?</i><span class="lbl">TRUTH<small>Spill it</small></span></button>
+    <button class="tile dare" data-type="dare"><i aria-hidden="true">!</i><span class="lbl">DARE<small>Prove it</small></span></button>
+  </div>
+  <div id="reveal" class="reveal" hidden>
+    <article id="card" class="card" aria-live="polite">
+      <p id="kind" class="kind"></p>
+      <p id="prompt" class="prompt"></p>
+    </article>
+    <div class="actions">
+      <button id="chicken" class="ghost">🐔 Chicken out</button>
+      <button id="done" class="cta">Done ✓</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="gate">
+  <div class="big">🔥</div>
+  <h3>Extreme is 18+</h3>
+  <p>Bold, steamy prompts ahead. Everyone playing must be an adult — and anyone can chicken out of any turn, no questions asked.</p>
+  <form method="dialog">
+    <button class="cta" value="yes">We're all 18+</button>
+    <button class="ghost" value="no">Not tonight</button>
+  </form>
+</dialog>
+
+<script src="decks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

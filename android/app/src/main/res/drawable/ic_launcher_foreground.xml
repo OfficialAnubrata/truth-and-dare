@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon: "T" (truth gradient) over "D" (dare gradient). Kept inside the 66dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M33,31 H55 A2,2 0 0 1 57,33 V38 A2,2 0 0 1 55,40 H48.5 V57 A2,2 0 0 1 46.5,59 H41.5 A2,2 0 0 1 39.5,57 V40 H33 A2,2 0 0 1 31,38 V33 A2,2 0 0 1 33,31 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="31" android:startY="31" android:endX="57" android:endY="59"
+                android:startColor="#FF6D4BFF" android:endColor="#FF1FA2E0" />
+        </aapt:attr>
+    </path>
+    <path android:fillType="evenOdd"
+        android:pathData="M53,49 H63 A14,14 0 0 1 63,77 H53 A2,2 0 0 1 51,75 V51 A2,2 0 0 1 53,49 Z M60,57 V69 H63 A6,6 0 0 0 63,57 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="51" android:startY="49" android:endX="77" android:endY="77"
+                android:startColor="#FFFF2D6B" android:endColor="#FFFF7A2F" />
+        </aapt:attr>
+    </path>
+</vector>
